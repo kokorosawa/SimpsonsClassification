@@ -1,0 +1,9 @@
+# Ignore data files
+*.csv
+data/
+*.zip
+test-renamed_images/
+wandb/
+*.pth
+__pycache__/
+*.pyc
