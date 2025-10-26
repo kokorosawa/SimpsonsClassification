@@ -94,9 +94,7 @@ class Trainer:
                     best_val_loss = val_loss
                     epochs_without_improvement = 0
                     self.save_model(f"../models/simpsons_classifier_best.pth")
-                    print(
-                        f"✅ New best model saved with validation loss: {val_loss:.4f}"
-                    )
+                    print(f"✅ New best model saved with validation loss: {val_loss:.4f}")
                 else:
                     epochs_without_improvement += val_every_n_epochs
 
@@ -105,9 +103,7 @@ class Trainer:
                     print(f"Best validation loss: {best_val_loss:.4f}")
                     break
 
-            print(
-                f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%"
-            )
+            print(f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%")
 
             self.save_model(f"../models/maxvit_t_tta_{epoch+1}.pth")
 
@@ -146,9 +142,7 @@ class Trainer:
                 images = images.to(self.device)
 
                 if use_tta:
-                    probs_accum = torch.zeros(
-                        images.size(0), len(self.classes), device=self.device
-                    )
+                    probs_accum = torch.zeros(images.size(0), len(self.classes), device=self.device)
                     for _ in range(num_tta):
                         outputs = self.model(images)
                         probs_accum += F.softmax(outputs, dim=1)
@@ -167,6 +161,28 @@ class Trainer:
             f.write(f"{img_id},{character_name}\n")
         f.close()
         return predictions
+
+    def confusion_matrix(self):
+        self.model.eval()
+        correct = 0
+        total = 0
+        running_loss = 0.0
+        preds = []
+        labels_list = []
+        with torch.no_grad():
+            for images, labels in tqdm(self.val_loader):
+                if images.dim() == 5:
+                    b, n, c, h, w = images.size()
+                    images = images.view(b * n, c, h, w)
+                    labels = labels.repeat_interleave(n)
+
+                images, labels = images.to(self.device), labels.to(self.device)
+                outputs = self.model(images)
+                _, predicted = torch.max(outputs.data, 1)
+                preds.extend(predicted.cpu().numpy())
+                labels_list.extend(labels.cpu().numpy())
+
+        return preds, labels_list
 
     def save_model(self, path):
         torch.save(self.model.state_dict(), path)
