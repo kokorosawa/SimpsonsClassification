@@ -164,6 +164,8 @@ class RandomBackgroundOverlay(object):
 # Define the image augmentation transformations
 transform = T.Compose(
     [
+        T.RandomApply([RandomBackgroundOverlay()], p=1),
+        T.Resize((224, 224)),
         T.ToTensor(),  # Convert PIL image to tensor
         T.RandomApply([T.RandomHorizontalFlip()], p=0.1),
         T.RandomApply([T.RandomVerticalFlip()], p=0.1),
@@ -225,6 +227,7 @@ class MultiAugmentWithOriginal(object):
         # 先加入原始圖片（無隨機增強，只有基本 resize + toTensor + normalize）
         base_transform = T.Compose(
             [
+                T.Resize((224, 224)),
                 T.ToTensor(),
             ]
         )

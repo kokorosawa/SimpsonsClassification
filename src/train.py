@@ -48,7 +48,7 @@ class Trainer:
                 if images.dim() == 5:
                     b, n, c, h, w = images.size()
                     images = images.view(b * n, c, h, w)
-                    labels = labels.view(b * n)
+                    labels = labels.repeat_interleave(n)
 
                 images, labels = images.to(self.device), labels.to(self.device)
 
@@ -56,6 +56,7 @@ class Trainer:
                 outputs = self.model(images)
                 loss = self.criterion(outputs, labels)
                 loss.backward()
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1.0)
                 self.optimizer.step()
 
                 running_loss += loss.item() * images.size(0)
@@ -93,7 +94,9 @@ class Trainer:
                     best_val_loss = val_loss
                     epochs_without_improvement = 0
                     self.save_model(f"../models/simpsons_classifier_best.pth")
-                    print(f"✅ New best model saved with validation loss: {val_loss:.4f}")
+                    print(
+                        f"✅ New best model saved with validation loss: {val_loss:.4f}"
+                    )
                 else:
                     epochs_without_improvement += val_every_n_epochs
 
@@ -102,9 +105,11 @@ class Trainer:
                     print(f"Best validation loss: {best_val_loss:.4f}")
                     break
 
-            print(f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%")
+            print(
+                f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%"
+            )
 
-            self.save_model(f"../models/simpsons_classifier_{epoch+1}.pth")
+            self.save_model(f"../models/maxvit_t_tta_{epoch+1}.pth")
 
     def validate(self):
         self.model.eval()
@@ -116,7 +121,7 @@ class Trainer:
                 if images.dim() == 5:
                     b, n, c, h, w = images.size()
                     images = images.view(b * n, c, h, w)
-                    labels = labels.view(b * n)
+                    labels = labels.repeat_interleave(n)
 
                 images, labels = images.to(self.device), labels.to(self.device)
                 outputs = self.model(images)
@@ -141,7 +146,9 @@ class Trainer:
                 images = images.to(self.device)
 
                 if use_tta:
-                    probs_accum = torch.zeros(images.size(0), len(self.classes), device=self.device)
+                    probs_accum = torch.zeros(
+                        images.size(0), len(self.classes), device=self.device
+                    )
                     for _ in range(num_tta):
                         outputs = self.model(images)
                         probs_accum += F.softmax(outputs, dim=1)
@@ -166,11 +173,10 @@ class Trainer:
 
 
 if __name__ == "__main__":
-    os.environ["CUDA_VISIBLE_DEVICES"] = "9"
+    os.environ["CUDA_VISIBLE_DEVICES"] = "4"
 
-    wandb.init(project="SimpsonsClassification", name="maxvit_t_bg_tta")
+    wandb.init(project="SimpsonsClassification", name="maxvit_t_tta")
 
-    # ✅ 使用簡潔的 transform（內建 256×256 resize）
     multi_transform = MultiAugmentWithOriginal(transform, num_augments=4)
     dataset = SimpsonsDataset(transform=multi_transform)
 
@@ -179,22 +185,22 @@ if __name__ == "__main__":
         dataset, [int(0.8 * len(dataset)), len(dataset) - int(0.8 * len(dataset))]
     )
 
-    # ✅ 驗證集使用 test_transform（無隨機增強）
-    val_dataset.dataset.transform = test_transform
+    # val_dataset.dataset.transform = test_transform
 
     test_dataset = SimpsonsTestDataset(transform=test_transform)
 
-    # ✅ batch_size=16（256×256 影像記憶體較大），num_workers=8
-    train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True, num_workers=8)
+    train_loader = DataLoader(train_dataset, batch_size=12, shuffle=True, num_workers=8)
     val_loader = DataLoader(val_dataset, batch_size=16, shuffle=False, num_workers=8)
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=8)
 
     model = SimpsonsClassifier(
-        num_classes=len(dataset.classes), path_pretrained_weights="../models/simpsons_classifier_13.pth"
+        num_classes=len(dataset.classes),
+        backbone="maxvit_t",
+        path_pretrained_weights="../models/save/simpsons_classifier_15.pth",
     )
     model = model.cuda()
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
-    optimizer = optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.AdamW(model.parameters(), lr=1e-5, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=100, eta_min=1e-6)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

@@ -6,16 +6,17 @@ from model import SimpsonsClassifier
 from torch.utils.data import DataLoader, random_split
 import torch
 from torch import nn, optim
-from transforms import transform, test_transform
+from transforms import transform, test_transform, MultiAugmentWithOriginal
 import torch.multiprocessing
 
 torch.multiprocessing.set_sharing_strategy("file_system")
 
 
 def main():
-    os.environ["CUDA_VISIBLE_DEVICES"] = "4"
+    os.environ["CUDA_VISIBLE_DEVICES"] = "3"
 
-    dataset = SimpsonsDataset(transform=transform)
+    multi_transform = MultiAugmentWithOriginal(transform, num_augments=5)
+    dataset = SimpsonsDataset(transform=multi_transform)
     classes = dataset.class_to_idx
     train_dataset, val_dataset = random_split(
         dataset, [int(0.8 * len(dataset)), len(dataset) - int(0.8 * len(dataset))]
@@ -30,7 +31,8 @@ def main():
 
     model = SimpsonsClassifier(
         num_classes=len(dataset.classes),
-        path_pretrained_weights="../models/simpsons_classifier_10.pth",
+        path_pretrained_weights="../models/simpsons_classifier_best.pth",
+        backbone="maxvit_t",
     )
     model = model.cuda()
 
