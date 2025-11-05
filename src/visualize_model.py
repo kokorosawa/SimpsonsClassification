@@ -52,7 +52,9 @@ def visualize_filters_and_features(model, input_image, device):
             ax.axis("off")
 
         plt.tight_layout()
-        plt.savefig(f"../result/{layer_name}_features.png", dpi=150, bbox_inches="tight")
+        plt.savefig(
+            f"../result/{layer_name}_features.png", dpi=150, bbox_inches="tight"
+        )
         plt.close()
         print(f"✅ {layer_name} features 已保存")
 
@@ -96,7 +98,7 @@ if __name__ == "__main__":
     # 載入模型
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = SimpsonsClassifier(
-        num_classes=50, backbone="maxvit_t", path_pretrained_weights="../models/simpsons_classifier_best.pth"
+        num_classes=50, path_pretrained_weights="../models/simpsons_classifier_best.pth"
     ).to(device)
 
     # 載入測試圖片

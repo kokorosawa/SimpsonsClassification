@@ -94,7 +94,9 @@ class Trainer:
                     best_val_loss = val_loss
                     epochs_without_improvement = 0
                     self.save_model(f"../models/simpsons_classifier_best.pth")
-                    print(f"✅ New best model saved with validation loss: {val_loss:.4f}")
+                    print(
+                        f"✅ New best model saved with validation loss: {val_loss:.4f}"
+                    )
                 else:
                     epochs_without_improvement += val_every_n_epochs
 
@@ -103,7 +105,9 @@ class Trainer:
                     print(f"Best validation loss: {best_val_loss:.4f}")
                     break
 
-            print(f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%")
+            print(
+                f"Epoch [{epoch+1}/{num_epochs}], Loss: {epoch_loss:.4f}, Train Acc: {train_accuracy:.2f}%"
+            )
 
             self.save_model(f"../models/maxvit_t_tta_{epoch+1}.pth")
 
@@ -142,7 +146,9 @@ class Trainer:
                 images = images.to(self.device)
 
                 if use_tta:
-                    probs_accum = torch.zeros(images.size(0), len(self.classes), device=self.device)
+                    probs_accum = torch.zeros(
+                        images.size(0), len(self.classes), device=self.device
+                    )
                     for _ in range(num_tta):
                         outputs = self.model(images)
                         probs_accum += F.softmax(outputs, dim=1)
@@ -211,7 +217,6 @@ if __name__ == "__main__":
 
     model = SimpsonsClassifier(
         num_classes=len(dataset.classes),
-        backbone="maxvit_t",
         path_pretrained_weights="../models/save/simpsons_classifier_15.pth",
     )
     model = model.cuda()
@@ -232,6 +237,6 @@ if __name__ == "__main__":
         device=device,
     )
     trainer.train(num_epochs=100, val_every_n_epochs=5, patience=10)
-    trainer.test(use_tta=True, num_tta=5)  # ✅ 啟用 TTA
+    trainer.test(use_tta=True, num_tta=5)
 
     wandb.finish()

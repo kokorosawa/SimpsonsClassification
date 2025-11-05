@@ -18,10 +18,14 @@ def generate_confusion_matrix(dataset, predictions, true_labels):
     """生成混淆矩陣"""
     pred_labels = [p for p in predictions]  # 提取預測值
 
-    cm = confusion_matrix(true_labels, pred_labels, labels=list(dataset.class_to_idx.values()))
+    cm = confusion_matrix(
+        true_labels, pred_labels, labels=list(dataset.class_to_idx.values())
+    )
     fig, ax = plt.subplots(figsize=(24, 20))
 
-    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=list(dataset.class_to_idx.keys()))
+    disp = ConfusionMatrixDisplay(
+        confusion_matrix=cm, display_labels=list(dataset.class_to_idx.keys())
+    )
     disp.plot(ax=ax, cmap="viridis", values_format="d")
 
     plt.xticks(rotation=90, fontsize=10)
@@ -41,14 +45,15 @@ def main():
     )
     test_dataset = SimpsonsTestDataset(transform=test_transform)
 
-    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True, num_workers=64)
+    train_loader = DataLoader(
+        train_dataset, batch_size=32, shuffle=True, num_workers=64
+    )
     val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False, num_workers=64)
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=64)
 
     model = SimpsonsClassifier(
         num_classes=len(dataset.classes),
         path_pretrained_weights="../models/simpsons_classifier_best.pth",
-        backbone="maxvit_t",
     )
     model = model.cuda()
 

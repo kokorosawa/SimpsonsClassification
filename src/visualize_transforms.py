@@ -15,7 +15,7 @@ torch.multiprocessing.set_sharing_strategy("file_system")
 
 def visualize_transforms():
     """顯示 transform 前後的圖片"""
-    multi_transform = MultiAugmentWithOriginal(transform, num_augments=10)
+    multi_transform = MultiAugmentWithOriginal(transform, num_augments=5)
     dataset = SimpsonsDataset(transform=multi_transform)
 
     # 取第一張圖片
